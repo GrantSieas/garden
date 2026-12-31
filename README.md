@@ -19,3 +19,8 @@ If you turn on reminders, the reminder time, any message you write and your noti
 - `sw.js`: offline support and notifications
 - `messages.js`: what the reminders say
 - `.github/`: the scheduled reminder sender
+
+## Reliable timing
+
+GitHub's own schedule can start late, so an outside timer (cron-job.org) also starts the reminder sender every 15 minutes.
+Both can run: the sender remembers when it last ran, so a reminder is not sent twice.

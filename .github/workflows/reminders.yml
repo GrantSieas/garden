@@ -39,7 +39,7 @@ jobs:
           path: state
           key: reminder-state-${{ github.run_id }}
       # GitHub pauses scheduled jobs in quiet public repositories after 60 days. This keeps the job switched on.
-      - if: always() && github.event_name == 'schedule'
+      - if: always()
         continue-on-error: true
         run: gh api -X PUT "repos/$GITHUB_REPOSITORY/actions/workflows/reminders.yml/enable"
         env:
