@@ -1,6 +1,6 @@
 importScripts('messages.js');
 // Offline support: app files are served fresh when online and from cache when offline.
-const CACHE = 'garden-v5';
+const CACHE = 'garden-v6';
 const CORE = ['./', './index.html', './manifest.webmanifest', './messages.js', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
 
 self.addEventListener('install', e => {
@@ -53,7 +53,7 @@ async function remind(d) {
 self.addEventListener('push', e => {
   let d = {};
   try { d = e.data.json(); } catch (err) {}
-  e.waitUntil(remind(d));
+  e.waitUntil(Promise.all([remind(d), save('received', Date.now()).catch(() => {})]));
 });
 
 self.addEventListener('notificationclick', e => {
