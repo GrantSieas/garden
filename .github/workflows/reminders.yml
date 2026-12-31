@@ -1,0 +1,46 @@
+name: Reminders
+on:
+  schedule:
+    - cron: '3,18,33,48 * * * *'
+  workflow_dispatch:
+    inputs:
+      test:
+        description: Send a test notification now
+        type: boolean
+        default: false
+permissions:
+  contents: read
+  actions: write
+concurrency:
+  group: reminders
+jobs:
+  send:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/cache/restore@v4
+        with:
+          path: state
+          key: reminder-state-${{ github.run_id }}
+          restore-keys: reminder-state-
+      - run: npm install --prefix "$RUNNER_TEMP/push" --no-audit --no-fund web-push@3.6.7
+      - run: node .github/scripts/remind.js
+        env:
+          NODE_PATH: ${{ runner.temp }}/push/node_modules
+          REMINDER_SETUP: ${{ secrets.REMINDER_SETUP }}
+          TEST: ${{ inputs.test }}
+      - uses: actions/cache/save@v4
+        if: hashFiles('state/last') != ''
+        with:
+          path: state
+          key: reminder-state-${{ github.run_id }}
+      # GitHub pauses scheduled jobs in quiet public repositories after 60 days. This keeps the job switched on.
+      - if: always() && github.event_name == 'schedule'
+        continue-on-error: true
+        run: gh api -X PUT "repos/$GITHUB_REPOSITORY/actions/workflows/reminders.yml/enable"
+        env:
+          GH_TOKEN: ${{ github.token }}
