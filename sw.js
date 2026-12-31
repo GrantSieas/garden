@@ -1,6 +1,6 @@
 importScripts('messages.js');
 // Offline support: app files are served fresh when online and from cache when offline.
-const CACHE = 'garden-v6';
+const CACHE = 'garden-v7';
 const CORE = ['./', './index.html', './manifest.webmanifest', './messages.js', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
 
 self.addEventListener('install', e => {
@@ -47,7 +47,7 @@ async function remind(d) {
       await save('memory', r.mem).catch(() => {});
     } catch (err) { body = body || 'Your garden is open. Come and see who turned up.'; }
   }
-  return self.registration.showNotification(title, { body, icon: 'icon-192.png', tag: 'garden', data: { voice } });
+  return self.registration.showNotification(title, { body, icon: 'icon-192.png', data: { voice } });
 }
 
 self.addEventListener('push', e => {
