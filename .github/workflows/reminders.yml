@@ -31,7 +31,7 @@ jobs:
       - run: node .github/scripts/remind.js
         env:
           NODE_PATH: ${{ runner.temp }}/push/node_modules
-          REMINDER_SETUP: ${{ secrets.REMINDER_SETUP }}
+          REMINDER_SETUP: ${{ secrets.GARDEN_REMINDER_SETUP || secrets.REMINDER_SETUP }}
           TEST: ${{ inputs.test }}
       - uses: actions/cache/save@v4
         if: hashFiles('state/last') != ''

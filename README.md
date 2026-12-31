@@ -11,7 +11,7 @@ Each priority is a plant. Water it on the days you do it, and it grows.
 ## Your data
 
 Plants and notes are stored only on your device. Use **Backup** at the bottom of the garden now and then.
-If you turn on reminders, the reminder time, any message you write and your notification address are saved in this repository's `REMINDER_SETUP` secret.
+If you turn on reminders, the reminder time, any message you write and your notification address are saved in this repository's `GARDEN_REMINDER_SETUP` secret.
 
 ## Files
 
