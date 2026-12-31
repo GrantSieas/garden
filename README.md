@@ -17,4 +17,5 @@ If you turn on reminders, the reminder time, any message you write and your noti
 
 - `index.html`: the whole app
 - `sw.js`: offline support and notifications
+- `messages.js`: what the reminders say
 - `.github/`: the scheduled reminder sender

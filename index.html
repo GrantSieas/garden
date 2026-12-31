@@ -468,7 +468,7 @@ const put_=fn=>{const n=structuredClone(D);fn(n);localStorage.setItem(KEY,JSON.s
 const store={collection:()=>({onSnapshot(f){subs.push(f);tell()},doc:id=>({get:async()=>({exists:id in D,metadata:{fromCache:false}}),set:async d=>put_(n=>{n[id]=structuredClone(d)}),update:async d=>put_(n=>{if(!n[id])throw{code:'not-found'};join(n[id],structuredClone(d))}),delete:async()=>put_(n=>{delete n[id]})})})};
 addEventListener('storage',e=>{if(e.key===KEY){try{D=JSON.parse(e.newValue||'{}');tell()}catch{}}});navigator.storage?.persist?.();
 // a short summary the notification reads, so it only mentions what still needs water
-function brief(){const P=Object.values(D).filter(v=>v?.name&&v.born&&!v.rest).map(v=>({n:v.name,l:Object.keys(v.log||{}).filter(k=>v.log[k]).sort().pop()||''}));
+function brief(){const P=Object.entries(D).map(([id,v])=>({...v,id})).filter(v=>v?.name&&v.born&&!v.rest).map(v=>({id:v.id,n:v.name,s:v.sp,o:v.often,w:v.awake||'',l:Object.keys(v.log||{}).filter(k=>v.log[k]).sort().pop()||''}));
  try{const q=indexedDB.open('garden',1);q.onupgradeneeded=()=>q.result.createObjectStore('s');q.onsuccess=()=>{const t=q.result.transaction('s','readwrite');t.objectStore('s').put(P,'plants');t.oncomplete=()=>q.result.close()}}catch{}}
 brief();if('serviceWorker'in navigator&&(location.protocol==='https:'||location.hostname==='localhost'))navigator.serviceWorker.register('sw.js').catch(()=>{});
 // ---------- reminders
@@ -478,9 +478,9 @@ const b64u=b=>btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g,'-')
 const setup=P=>JSON.stringify({v:1,tz:Intl.DateTimeFormat().resolvedOptions().timeZone,sub:P.sub,vapid:P.vapid,reminders:[{t:R_.t.trim(),days:R_.days,times:[R_.time]}]});
 const home=matchMedia('(display-mode:standalone)').matches||navigator.standalone===true;
 function rem(){const P=get_('garden.push',null),code=P&&setup(P),can='PushManager'in window&&'Notification'in window&&'serviceWorker'in navigator;
- $('rem').innerHTML=`<p class="lead">One nudge a day. It checks the garden first, so it knows what you have already watered.</p>
+ $('rem').innerHTML=`<p class="lead">One nudge a day, from whoever is awake in the garden. If something is drooping, they tell you which.</p>
  <div class="remc"><label>Time<input type="time" id="rt" value="${esc(R_.time)}"></label><div class="dys" role="group" aria-label="Days">${[1,2,3,4,5,6,0].map(d=>`<button data-d="${d}" aria-pressed="${R_.days.includes(d)}" aria-label="${DAYN[d]}">${DAYN[d].slice(0,2)}</button>`).join('')}</div>
- <label>Your own message, if you want one<input id="rm" maxlength="120" value="${esc(R_.t)}" placeholder="Leave empty and the garden writes it"></label>
+ <label>Your own message, if you want one<input id="rm" maxlength="120" value="${esc(R_.t)}" placeholder="Leave empty and the animals write it"></label>
  ${P?`<p><b>${P.copied===code?'Setup code copied.':P.copied?'Your reminder changed. Copy the new code and update the secret.':'One more step. Copy your setup code and save it in GitHub.'}</b></p><div class="row"><button class="main" data-r="copy">Copy setup code</button></div>${showCode?`<label>Select all and copy<textarea readonly>${esc(code)}</textarea></label>`:''}
  <ol><li>Open <a href="${REPO}/settings/secrets/actions" target="_blank" rel="noopener">GitHub secrets</a> and tap New repository secret, or edit the one that is there.</li><li>Name it <b>REMINDER_SETUP</b>, paste the code and save.</li><li>To test it, open <a href="${REPO}/actions/workflows/reminders.yml" target="_blank" rel="noopener">the reminder sender</a>, tap Run workflow, tick the test box and run it.</li></ol><p class="hint">Treat the code like a password. Paste it only into that secret.</p><div class="row"><button class="quiet" data-r="off">Turn reminders off</button></div>`
  :home&&can?'<div class="row"><button class="main" data-r="on">Turn on reminders</button></div>':'<p>Reminders work from your Home Screen. In Safari, tap Share, then Add to Home Screen, and open the garden from its icon. On an iPhone this needs iOS 16.4 or later.</p>'}</div>`}

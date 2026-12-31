@@ -1,6 +1,7 @@
+importScripts('messages.js');
 // Offline support: app files are served fresh when online and from cache when offline.
-const CACHE = 'garden-v3';
-const CORE = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
+const CACHE = 'garden-v4';
+const CORE = ['./', './index.html', './manifest.webmanifest', './messages.js', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(CORE)).then(() => self.skipWaiting()));
@@ -27,42 +28,38 @@ self.addEventListener('fetch', e => {
 });
 
 // Reminders sent by the scheduled job in .github/workflows/reminders.yml.
-// An empty message means: look at the garden and write one.
-const plants = () => new Promise(done => {
-  try {
-    const q = indexedDB.open('garden', 1);
-    q.onupgradeneeded = () => q.result.createObjectStore('s');
-    q.onerror = () => done([]);
-    q.onsuccess = () => {
-      const g = q.result.transaction('s').objectStore('s').get('plants');
-      g.onsuccess = () => { q.result.close(); done(g.result || []); };
-      g.onerror = () => { q.result.close(); done([]); };
-    };
-  } catch (e) { done([]); }
+// An empty message means: look at the garden and pick a line from messages.js.
+const openDb = () => new Promise((yes, no) => {
+  const q = indexedDB.open('garden', 1);
+  q.onupgradeneeded = () => q.result.createObjectStore('s');
+  q.onsuccess = () => yes(q.result); q.onerror = () => no(q.error);
 });
-const dayNo = k => { const [y, m, d] = k.split('-').map(Number); return Date.UTC(y, m - 1, d) / 864e5; };
+const read = async k => { const d = await openDb(); return new Promise((yes, no) => { const g = d.transaction('s').objectStore('s').get(k); g.onsuccess = () => { d.close(); yes(g.result); }; g.onerror = () => { d.close(); no(g.error); }; }); };
+const save = async (k, v) => { const d = await openDb(); return new Promise((yes, no) => { const t = d.transaction('s', 'readwrite'); t.objectStore('s').put(v, k); t.oncomplete = () => { d.close(); yes(); }; t.onabort = () => { d.close(); no(t.error); }; }); };
 
-function write(list, now) {
-  const p = n => String(n).padStart(2, '0');
-  const key = now.getFullYear() + '-' + p(now.getMonth() + 1) + '-' + p(now.getDate()), day = dayNo(key);
-  const pick = a => a[day % a.length];
-  if (!list.length) return 'Your garden is ready for its first seed.';
-  const dry = list.filter(x => x.l !== key), last = list.map(x => x.l).sort().pop();
-  if (!dry.length) return pick(['Everything is watered. The owl approves.', 'All done today. The snail moved.', 'Nothing left to water. Enjoy your evening.', 'All watered. The monkey is looking for something to steal.']);
-  const one = '\u201c' + dry[day % dry.length].n + '\u201d', away = last ? day - dayNo(last) : 0;
-  if (away >= 5) return pick(['The garden kept your roots. One plant is enough today.', 'Come and see who moved in. Just water ' + one + '.', 'No catching up needed. Start with ' + one + '.']);
-  if (dry.length === 1) return pick(['Only ' + one + ' is still thirsty.', 'One left: ' + one + '.', one + ' is the last one to water.']);
-  return pick([dry.length + ' plants still to water. Did you do ' + one + ' today?', 'The snail is waiting. ' + dry.length + ' still to water.', 'Did ' + one + ' happen today? Come and water it.', 'Somebody may turn up if you water something. ' + dry.length + ' still dry.', 'Two minutes in the garden? ' + dry.length + ' still to water.']);
+async function remind(d) {
+  let title = d.title || 'My 2027 garden', body = d.body, voice = '';
+  if (!body) {
+    // Something must always be shown, even if the garden cannot be read.
+    try {
+      const r = compose(await read('plants') || [], await read('memory') || {}, new Date());
+      title = r.title; body = r.body; voice = r.voice;
+      await save('memory', r.mem).catch(() => {});
+    } catch (err) { body = body || 'Your garden is open. Come and see who turned up.'; }
+  }
+  return self.registration.showNotification(title, { body, icon: 'icon-192.png', tag: 'garden', data: { voice } });
 }
 
 self.addEventListener('push', e => {
   let d = {};
   try { d = e.data.json(); } catch (err) {}
-  e.waitUntil((async () => self.registration.showNotification(d.title || 'My 2027 garden', { body: d.body || write(await plants(), new Date()), icon: 'icon-192.png', tag: 'garden' }))());
+  e.waitUntil(remind(d));
 });
 
 self.addEventListener('notificationclick', e => {
   e.notification.close();
-  e.waitUntil(self.clients.matchAll({ type: 'window' })
-    .then(list => list.length ? list[0].focus() : self.clients.openWindow('./')));
+  const v = e.notification.data && e.notification.data.voice;
+  const learn = async () => { if (!v) return; try { const m = await read('memory') || {}; m.taps = { ...m.taps, [v]: ((m.taps || {})[v] || 0) + 1 }; await save('memory', m); } catch (err) {} };
+  e.waitUntil(Promise.all([learn(), self.clients.matchAll({ type: 'window' })
+    .then(list => list.length ? list[0].focus() : self.clients.openWindow('./'))]));
 });
