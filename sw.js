@@ -1,6 +1,6 @@
 importScripts('messages.js');
 // Offline support: app files are served fresh when online and from cache when offline.
-const CACHE = 'garden-v7';
+const CACHE = 'garden-v8';
 const CORE = ['./', './index.html', './manifest.webmanifest', './messages.js', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
 
 self.addEventListener('install', e => {
